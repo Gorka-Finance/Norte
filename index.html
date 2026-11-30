@@ -1231,7 +1231,7 @@ R_.inversiones=()=>{
   <details style="margin-top:8px"><summary>Cómo se calculan</summary><div class="formula"><b>Valor</b> = participaciones × último VL de cada activo (si no hay VL, el precio de la última operación).<br><b>Plusvalía latente</b> = valor − coste FIFO de las participaciones que conservas.<br><b>TIR por dinero (MWR)</b>: la tasa anual r que cumple Σ flujo<sub>i</sub> / (1 + r)<sup>años<sub>i</sub></sup> = 0, con las compras en negativo, las ventas y los dividendos en positivo y el valor actual como último flujo. El dividendo cuenta por su bruto menos la retención en origen y la comisión; la retención española no se resta porque es un pago a cuenta de tu IRPF, igual que en las ventas. Los traspasos entre fondos no son flujos.<br><b>TER medio</b> = Σ (valor × TER) / Σ valor de fondos y ETFs con TER.<br>La plusvalía latente es económica: no aplica coeficientes. La plusvalía fiscal (coste actualizado con coeficientes) la verás al simular una venta en cada posición y en Fiscalidad.</div></details></section>`;
   h+=allocCard();
   h+=`<section class="card"><div class="row sp"><h2 style="margin:0">Posiciones</h2><div class="row"><button class="btn" data-act="newop">+ Operación</button><button class="btn" data-act="newins">+ Activo</button></div></div><div class="list" style="margin-top:6px">${C.pos.map(posRow).join('')}</div></section>`;
-  h+=priceCard();
+  h+=priceCard()+npxCard();
   h+=fiscalCard(C);
   const ops=C.ops.slice().reverse();
   h+=`<section class="card"><h2>Historial de operaciones</h2>${ops.length?`<div class="list">${ops.slice(0,S.allOps?1000:15).map(opRow).join('')}</div>${ops.length>15&&!S.allOps?`<button class="link" data-act="allops">Ver las ${ops.length}</button> · `:''}<a class="link" href="#diario">Abrir el diario de inversión</a>`:'<p class="muted">Aún no hay operaciones. Registra tus compras con «+ Operación» o impórtalas desde un archivo.</p>'}</section>`;
@@ -1531,7 +1531,7 @@ function openPos(id){const C=computeInv(),p=C.pos.find(q=>q.ins.id===id);if(!p)r
   openSheet(`<h2 style="padding-right:40px">${esc(x.n)}</h2><p class="sm muted">${esc(INVK[x.k])} · ${esc(CLS[x.cls]||'')} · ${esc(REG[x.reg]||'')}${x.isin?' · '+x.isin:''}${x.gest?' · '+esc(x.gest):''} · ${esc(accName(x.ac))}${x.ter!=null?' · TER '+fmtN(x.ter,3)+' %':''}</p>
   <div class="kpis" style="margin-top:8px">${kpiS('Valor',eur(p.v))}${kpiS('Plusvalía',`<span style="color:${p.g>=0?'var(--green)':'var(--red)'}">${seur(p.g)}</span>`,pct(p.gp))}${kpiS('Participaciones',fmtN(p.u,6)||'0')}${kpiS('VL',p.px?fmtN(p.px.v,6)+' €':'—',p.px?(p.px.fromOp?'de la última operación':fdate(p.px.d)+' '+p.px.d.slice(0,4)):'')}${kpiS(x.k==='epsv'?'Aportaciones netas':'Coste FIFO',eur(p.c),p.u>1e-9?'Medio '+fmtN(p.c/100/p.u,4)+' €/part.':'')}${kpiS('TIR anual',irr!=null?pct(irr):'—','Del activo')}${dv?kpiS('Dividendos cobrados',eur(dv.g),'Brutos · netos '+eur(dv.net)):''}</div>
   ${x.px&&x.px.src&&!p.px.fromOp?`<p class="sm muted" style="margin-top:6px">Fuente del VL: ${srcLink(x.px.src)}</p>`:''}
-  ${vlRetHTML(id)}
+  ${npxQuoteHTML(x)}${vlRetHTML(id)}
   <div class="row" style="margin-top:12px"><button class="btn" data-act="opbuy" data-id="${id}">${x.k==='epsv'?'Aportar':'Comprar'}</button>${p.u>1e-9?`<button class="btn" data-act="opsell" data-id="${id}">${x.k==='epsv'?'Rescatar':'Vender'}</button>${x.k==='fondo'||x.k==='epsv'?`<button class="btn" data-act="opsw" data-id="${id}">${x.k==='epsv'?'Movilizar':'Traspasar'}</button>`:''}${x.k!=='epsv'?`<button class="btn" data-act="opdiv" data-id="${id}">Dividendo</button>`:''}`:''}<button class="btn" data-act="pxedit" data-id="${id}">Actualizar VL</button><button class="btn" data-act="editins" data-id="${id}">Editar</button></div>
   ${(x.pxh||[]).length>=2?`<h3 style="margin-top:16px">Evolución del VL</h3><div class="fig" data-fig="pxh" data-id="${id}" style="min-height:170px"></div>`:''}
   <h3 style="margin-top:16px">${x.k==='epsv'?'Aportaciones vivas':'Lotes FIFO'}</h3>${p.lots.length?`<div class="scroll"><table><thead><tr><th>Compra</th><th class="r">Participaciones</th><th class="r">Coste</th><th class="r">€/part.</th></tr></thead><tbody>${p.lots.map(l=>`<tr><td class="nw">${fdate(l.d)} ${l.d.slice(0,4)}${l.sw?' <span class="tag">traspaso</span>':''}</td><td class="r">${fmtN(l.u,4)}</td><td class="r">${eur(l.c)}</td><td class="r">${fmtN(l.c/100/l.u,4)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted sm">Sin participaciones.</p>'}
@@ -2193,7 +2193,7 @@ addEventListener('hashchange',()=>{closeSheet();render()});
    saber qué ha cambiado en otro dispositivo basta con leer un documento. Sin conexión se apunta igual: se sube al volver. */
 let NORTE=false;
 const NORTE_BUILTIN=/*NORTE_CFG*/{"apiKey": "AIzaSyDKqd-E00YexB9Y1GK2vfrei1XeXbDK2kM", "projectId": "norte-c5cdb"}/*END_NORTE_CFG*/;
-const NCFG=Object.assign({authUrl:'https://identitytoolkit.googleapis.com/v1',tokenUrl:'https://securetoken.googleapis.com/v1',fsUrl:'https://firestore.googleapis.com/v1',poll:20000},NORTE_BUILTIN,window.NORTE_CFG||{});
+const NCFG=Object.assign({dataUrl:'',authUrl:'https://identitytoolkit.googleapis.com/v1',tokenUrl:'https://securetoken.googleapis.com/v1',fsUrl:'https://firestore.googleapis.com/v1',poll:20000},NORTE_BUILTIN,window.NORTE_CFG||{});
 const NCLOUD=!!(NCFG.apiKey&&NCFG.projectId);
 const NVER='1.0';
 const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -2380,6 +2380,86 @@ function norteCards(){if(!NORTE)return'';const st=NB.status(),u=AUTH.u,n=NB.pend
   h+=`<p class="sm muted" style="margin-top:8px">Norte ${NVER}</p></section>`;
   if(!isStandalone())h+=`<section class="card"><h2>Instalar Norte</h2>${isIOS()?'<p class="sm">En Safari: botón Compartir (el cuadrado con la flecha) › «Añadir a pantalla de inicio». Se abrirá como una app, a pantalla completa y sin internet.</p>':'<p class="sm">En Edge: menú ⋯ › Aplicaciones › «Instalar este sitio como aplicación». En Chrome: menú ⋮ › Transmitir, guardar y compartir › «Instalar página como aplicación». Tendrás su icono en el menú Inicio y en la barra de tareas.</p>'}${BIP?'<div class="acts" style="justify-content:flex-start"><button class="btn" data-act="nbinst">Instalar ahora</button></div>':''}</section>`;
   return h}
+/* ---------- Norte: identificación por ISIN y precios automáticos ----------
+   Pregunta a un intermediario propio (Cloudflare Worker, NORTE_CFG.dataUrl) que consulta EODHD, OpenFIGI y Alpha Vantage.
+   - Al escribir un ISIN válido en «Nuevo activo» rellena nombre y tipo y, si cotiza en varias bolsas, deja elegir cuál seguir.
+   - Una vez cada pocas horas (y al volver a la app) trae el último precio de los fondos, ETFs y acciones que tienes:
+     VL con su fecha en los fondos; apertura, máximo, mínimo, cierre y cierre anterior en ETFs y acciones.
+     Nunca sustituye un precio por otro más antiguo ni aplica precios en una moneda distinta del euro. */
+const NPX_EVERY=3*3600000,NPX_STALE=6;
+const NPX={busy:false,res:{},err:'',lastRun:0,seen:'',
+  on(){return NORTE&&NCLOUD&&!!NCFG.dataUrl},
+  key(){return'npx:last:'+((AUTH.u&&AUTH.u.uid)||'')},
+  last(){try{return+(localStorage.getItem(this.key())||0)}catch(e){return this.lastRun}},
+  setLast(t){this.lastRun=t;try{localStorage.setItem(this.key(),String(t))}catch(e){}},
+  async get(path){const t=await AUTH.token();let r;try{r=await fetch(NCFG.dataUrl.replace(/\/+$/,'')+path,{headers:{Authorization:'Bearer '+t}})}catch(e){throw{code:'offline'}}
+    let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw{code:(j&&j.error)||'http'+r.status,http:r.status};return j},
+  symOf(x){if(x.sym)return x.sym;if(x.k==='fondo'&&x.isin)return x.isin+'.EUFUND';return null},
+  pick(L){const pref=['XETRA','AS','PA','MC','MI','F','BR','VI','IR'];return L.find(l=>l.ex==='EUFUND')||L.find(l=>l.cur==='EUR'&&pref.includes(l.ex))||L.find(l=>l.cur==='EUR')||L[0]||null},
+  targets(){if(!S.loaded)return[];const C=computeInv();return C.pos.filter(p=>p.u>1e-9&&p.ins.isin&&['fondo','etf','accion'].includes(p.ins.k)).map(p=>p.ins)},
+  async run(force){
+    if(!this.on()||this.busy||!AUTH.u||!S.loaded)return;if(!force&&Date.now()-this.last()<NPX_EVERY)return;if(!navigator.onLine){this.err='offline';return}
+    const T=this.targets();if(!T.length){this.setLast(Date.now());return}
+    this.busy=true;this.paint();let changed=false;
+    try{
+      for(const x of T)if(!this.symOf(x)){try{const r=await this.get('/isin?i='+encodeURIComponent(x.isin));const l=this.pick(r.listings||[]);if(l){x.sym=l.sym;x.symCur=l.cur||'';changed=true}}catch(e){if(e.code==='denied'||e.code==='unauthenticated')throw e}}
+      const syms=[...new Set(T.map(x=>this.symOf(x)).filter(Boolean))];const res={};
+      for(let i=0;i<syms.length;i+=20)Object.assign(res,await this.get('/precios?s='+encodeURIComponent(syms.slice(i,i+20).join(','))));
+      this.res={};
+      for(const x of T){const sy=this.symOf(x),q=sy&&res[sy];if(!q){this.res[x.id]={e:'sin_simbolo'};continue}
+        if(q.error){this.res[x.id]={e:q.error};continue}
+        if(x.symCur&&x.symCur!=='EUR'){this.res[x.id]={e:'moneda'};continue}
+        if(!(q.c>0)||!/^\d{4}-\d{2}-\d{2}$/.test(q.d||'')){this.res[x.id]={e:'sin_datos'};continue}
+        const qq={d:q.d,o:+q.o||null,h:+q.h||null,l:+q.l||null,c:+q.c,pc:+q.pc||null,src:q.src||''};
+        if(JSON.stringify(x.q||{})!==JSON.stringify(qq)){x.q=qq;changed=true}
+        if(!x.px||q.d>x.px.d){setPx(x,q.c,q.d,qq.src);changed=true;this.res[x.id]={ok:1,nuevo:1}}else this.res[x.id]={ok:1}}
+      this.err='';this.setLast(Date.now());
+    }catch(e){this.err=e.code||'error';if(e.code==='denied'||e.code==='unauthenticated')this.setLast(Date.now())}
+    finally{this.busy=false;if(changed){dirty();save('inv')}if(changed||['inversiones','inicio','patrimonio'].includes(view()))render();else this.paint()}},
+  paint(){const el=$('#npx-card');if(el)el.outerHTML=npxCard()},
+  /* «Nuevo activo»: buscar al escribir un ISIN válido */
+  async lookup(isin){const box=$('#npx-isin');if(!box||!this.on())return;if(this.seen===isin)return;this.seen=isin;
+    if(!navigator.onLine){box.innerHTML='Sin conexión: rellena los datos a mano.';return}
+    box.innerHTML='Buscando el ISIN…';
+    let r;try{r=await this.get('/isin?i='+encodeURIComponent(isin))}catch(e){if(this.seen===isin)box.innerHTML=e.code==='denied'?'Tu cuenta no tiene acceso a la búsqueda.':'No he podido buscarlo ahora: rellena los datos a mano.';return}
+    if(this.seen!==isin||!$('#npx-isin'))return;
+    if(!r||(!r.name&&!(r.listings||[]).length)){box.innerHTML='No he encontrado este ISIN en las fuentes de datos: rellena los datos a mano. Su precio no se actualizará solo.';return}
+    const n=$('#i-n');if(n&&(!n.value.trim()||n.dataset.auto==='1')&&r.name){n.value=r.name;n.dataset.auto='1'}
+    const k=$('#i-k');if(k&&INVK[r.type]&&!FI.id)k.value=r.type;
+    const L=r.listings||[],def=this.pick(L);FI.sym=def?def.sym:null;FI.symCur=def?def.cur||'':'';
+    let h=`<b>${esc(r.name||isin)}</b> · ${esc(INVK[r.type]||'Tipo sin identificar')}`;
+    if(L.length>1&&r.type!=='fondo')h+=`<label class="fl" style="margin-top:6px"><span>Dónde cotiza (para los precios automáticos)</span><select id="npx-sym">${L.map(l=>`<option value="${esc(l.sym)}" data-cur="${esc(l.cur||'')}" ${def&&def.sym===l.sym?'selected':''}>${esc(l.exName||l.ex)}${l.cur?' · '+esc(l.cur):''} · ${esc(l.sym)}</option>`).join('')}</select></label>`;
+    if(def&&def.last>0)h+=`<br>Último precio: ${fmtN(def.last,4)}${def.cur&&def.cur!=='EUR'?' '+esc(def.cur):' €'}${def.lastD?' ('+fdate(def.lastD)+')':''}`;
+    if(def&&def.cur&&def.cur!=='EUR')h+=`<br><span style="color:var(--red)">Cotiza en ${esc(def.cur)}: elige una bolsa en euros para que el precio se actualice solo.</span>`;
+    box.innerHTML=h+`<br><span class="muted">Fuente: ${esc(r.src||'—')}. Revisa los datos antes de guardar.</span>`;
+    const sel=$('#npx-sym');if(sel)sel.addEventListener('change',()=>{FI.sym=sel.value;FI.symCur=sel.selectedOptions[0]?.dataset.cur||''})}
+};
+D.addEventListener('input',e=>{const t=e.target;if(!t||!NPX.on())return;
+  if(t.id==='i-n')t.dataset.auto='0';
+  if(t.id!=='i-isin')return;let box=$('#npx-isin');
+  if(!box){box=D.createElement('div');box.id='npx-isin';box.className='sm';box.style.marginTop='6px';const row=t.closest('.two-in')||t.parentElement;row.after(box)}
+  const v=t.value.toUpperCase().replace(/\s/g,'');if(v.length===12&&isinOk(v))NPX.lookup(v);else{NPX.seen='';box.innerHTML=v.length?'':''}});
+Object.assign(A,{npxnow:()=>{if(NPX.busy)return;NPX.run(true);toast('Buscando precios nuevos…')}});
+function npxAgo(t){if(!t)return'aún no';const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?'hace '+m+' min':'a las '+hhmm(t)+(new Date(t).toDateString()===new Date().toDateString()?'':' del '+fdate(new Date(t).toISOString().slice(0,10)))}
+const NPX_ERR={plan:'tu plan gratuito de la fuente no incluye este dato',sin_datos:'la fuente no tiene precio para este activo',sin_simbolo:'no he podido identificar dónde cotiza',moneda:'cotiza en otra moneda: edita el activo y elige una bolsa en euros'};
+function npxCard(){if(!NPX.on())return'';const T=NPX.targets(),td=today();
+  const old=d=>d&&(Date.parse(td)-Date.parse(d))/86400000>NPX_STALE;
+  let h=`<section class="card" id="npx-card"><h2>Precios automáticos</h2><p class="sm">Cada día se actualizan solos el VL de tus fondos y la apertura y el cierre de tus ETFs y acciones. Los fondos publican su VL con uno o dos días de retraso.</p>`;
+  if(NPX.err)h+=`<p class="sm" style="color:var(--red);margin-top:6px">${NPX.err==='offline'?'Sin conexión: lo intentaré cuando vuelva.':NPX.err==='denied'?'Tu cuenta no tiene acceso a los precios automáticos.':NPX.err==='unauthenticated'?'Tu sesión ha caducado: vuelve a entrar.':'La fuente de precios no responde ahora; lo reintentaré más tarde. Mientras, se mantienen los últimos precios.'}</p>`;
+  if(T.length)h+=`<div class="list" style="margin-top:8px">${T.map(x=>{const r=NPX.res[x.id]||{},px=x.px,q=x.q;const dt=px?fdate(px.d)+' '+px.d.slice(0,4):'sin precio';
+    const st=r.e?`<span style="color:var(--red)">${esc(NPX_ERR[r.e]||'sin datos')}</span>`:old(px&&px.d)?`<span style="color:var(--amber,#b7791f)">sin precio nuevo desde el ${esc(dt)}</span>`:`${esc(dt)}${q&&q.src?' · '+esc(q.src):''}`;
+    return`<div class="it" style="cursor:default"><span class="tx"><span class="t1">${esc(x.n)}</span><span class="t2">${st}</span></span><span class="am">${px?fmtN(px.v,4)+' €':'—'}</span></div>`}).join('')}</div>`;
+  else h+=`<p class="sm muted" style="margin-top:6px">Cuando tengas fondos, ETFs o acciones con ISIN, sus precios se actualizarán aquí.</p>`;
+  h+=`<div class="row" style="margin-top:10px;gap:10px;align-items:center"><button class="btn" data-act="npxnow" ${NPX.busy?'disabled':''}>${NPX.busy?'Buscando…':'Comprobar ahora'}</button><span class="sm muted">Última comprobación: ${esc(npxAgo(NPX.last()))}</span></div></section>`;
+  return h}
+function npxQuoteHTML(x){const q=x&&x.q;if(!q||!q.c)return'';const ch=q.pc>0?(q.c-q.pc)/q.pc:null;const col=ch==null?'':ch>=0?'var(--green)':'var(--red)';
+  if(x.k==='fondo')return`<p class="sm" style="margin-top:6px">VL del ${esc(fdate(q.d))}: <b>${fmtN(q.c,4)} €</b>${ch!=null?` · <span style="color:${col}">${ch>=0?'+':''}${fmtN(ch*100,2)} %</span> respecto al anterior`:''} · actualizado solo (${esc(q.src||'')})</p>`;
+  return`<p class="sm" style="margin-top:6px">Sesión del ${esc(fdate(q.d))}: apertura <b>${fmtN(q.o,4)}</b> · máximo ${fmtN(q.h,4)} · mínimo ${fmtN(q.l,4)} · cierre <b>${fmtN(q.c,4)} €</b>${ch!=null?` · <span style="color:${col}">${ch>=0?'+':''}${fmtN(ch*100,2)} %</span> en el día`:''}${x.sym?' · '+esc(x.sym):''} · ${esc(q.src||'')}</p>`}
+setInterval(()=>{if(D.visibilityState==='visible')NPX.run()},15*60000);
+D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible')setTimeout(()=>NPX.run(),1500)});
+addEventListener('online',()=>setTimeout(()=>NPX.run(),3000));
+setTimeout(function npxBoot(){if(S.loaded&&AUTH.u)NPX.run();else setTimeout(npxBoot,3000)},4000);
+
 if('serviceWorker' in navigator&&!(window.claude&&window.claude.use)&&/^https?:$/.test(location.protocol)&&!window.NORTE_NO_SW)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 render();

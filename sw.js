@@ -2,7 +2,7 @@
    - La página (index.html): primero la red (para recibir las actualizaciones) y, si no hay conexión, la copia guardada.
    - Iconos, manifiesto y fuentes: la copia guardada, que se renueva en segundo plano.
    - Las llamadas a Firebase no pasan por aquí: los datos los guarda la propia app en el dispositivo. */
-const V = 'norte-430c5645a2';
+const V = 'norte-daca4e7132';
 const CORE = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.svg', './favicon-32.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
